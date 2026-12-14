@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123247">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Loopcoach">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Mijn Hardloopcoach</title>
+<style>
+:root{--ink:#163247;--teal:#087f78;--bg:#f1f6f7;--muted:#607681}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:560px;margin:auto;padding:18px 16px 38px}
+header{text-align:center;padding:12px 0 16px}h1{font-size:28px;margin:0;color:var(--ink)}header p{margin:6px 0;color:var(--muted);font-size:14px}
+.card{background:#fff;border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 3px 16px #16324710}
+label{display:block;font-weight:650;margin:0 0 7px}select{width:100%;padding:13px;border:1px solid #c9d6db;border-radius:12px;background:white;font-size:16px;margin-bottom:14px;color:var(--ink)}
+#phase{font-size:13px;font-weight:800;letter-spacing:1.4px;color:var(--teal);text-transform:uppercase}#clock{font-size:clamp(58px,17vw,78px);font-weight:750;letter-spacing:-3px;line-height:1.2;margin:7px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+#detail{color:var(--muted);margin:0}.bar{height:9px;background:#e6edef;border-radius:20px;overflow:hidden;margin:18px 0 8px}#fill{height:100%;width:0;background:var(--teal)}
+.row{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}
+.buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}button{border:0;border-radius:13px;padding:14px 12px;font-size:16px;font-weight:700}
+.primary{background:var(--teal);color:white;grid-column:1/-1}.secondary{background:#e8eff1;color:var(--ink)}button:disabled{opacity:.45}
+.toggle{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:14px}.toggle input{width:19px;height:19px;accent-color:var(--teal)}
+.small{font-size:13px;line-height:1.5;color:var(--muted)}#status{font-size:13px;color:var(--teal);min-height:18px;margin-top:10px}footer{text-align:center;color:var(--muted);font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Mijn Hardloopcoach</h1><p>Van 0 naar 5 km · 10 weken</p></header>
+<section class="card">
+<label for="week">Kies je week</label>
+<select id="week">
+<option value="0">Week 1</option><option value="1">Week 2</option><option value="2">Week 3</option><option value="3">Week 4</option><option value="4">Week 5</option><option value="5">Week 6</option><option value="6">Week 7</option><option value="7">Week 8</option><option value="8">Week 9</option><option value="9">Week 10</option>
+</select>
+<label for="day">Kies je training</label>
+<select id="day"><option value="0">Dinsdag</option><option value="1">Donderdag</option><option value="2">Zondag</option></select>
+<div id="summary" class="small"></div>
+</section>
+<section class="card" style="text-align:center">
+<div id="phase">Klaar om te starten</div><div id="clock">00:00</div><p id="detail">Kies je training en druk op Start.</p>
+<div class="bar"><div id="fill"></div></div>
+<div class="row"><span id="part">Nog niet gestart</span><span id="total">Totale training: —</span></div>
+<div class="buttons">
+<button id="start" class="primary">▶ Start training</button><button id="pause" class="secondary" disabled>Ⅱ Pauze</button><button id="stop" class="secondary" disabled>■ Stop</button>
+</div><div id="status" aria-live="polite"></div>
+</section>
+<section class="card">
+<strong>Geluid en meldingen</strong>
+<label class="toggle"><input id="voice" type="checkbox" checked> Gesproken aankondigingen</label>
+<label class="toggle"><input id="beeps" type="checkbox" checked> Verschillende piepjes voor lopen en wandelen</label>
+<p class="small">Zet het mediavolume aan. Houd de app tijdens de training op de voorgrond en laat het scherm aan. De app probeert het scherm wakker te houden waar iOS dit ondersteunt. Vergrendeling of wisselen naar een andere app kan timers en meldingen op iPhone onderbreken. Test dit eerst tijdens een korte wandeling.</p>
+</section>
+<footer>Gebaseerd op het door jou aangeleverde schema. Loop rustig; extra rust nemen mag.</footer>
+</main>
+<script>
+'use strict';
+const plan = [
+  [[1,2,6],[1,2,7],[1,2,8]],
+  [[2,2,6],[2,2,7],[3,2,6]],
+  [[3,2,6],[4,2,5],[5,2,5]],
+  [[3,2,6],[4,2,5],[5,2,4]],
+  [[6,2,4],[8,2,3],[9,2,3]],
+  [[10,2,3],[12,3,2],[14,3,2]],
+  [[15,3,2],{run:18,walk:3,run2:12},{run:20,walk:3,run2:12}],
+  [[12,3,2],{run:20,walk:3,run2:8},{run:22,walk:3,run2:8}],
+  [{run:25,walk:3,run2:10},{run:30},{run:35}],
+  [{run:25},{run:20},{run:35}]
+];
+const $=id=>document.getElementById(id);
+let phases=[],phaseIndex=0,remaining=0,total=0,elapsed=0,interval=null,lastStamp=0,isRunning=false,isPaused=false,wakeLock=null,audio=null;
+function buildPhases(w,d){
+ const entry=plan[w][d],out=[{kind:'WARM',name:'Opwarming',minutes:5,words:'Begin met vijf minuten stevig wandelen.'}];
+ if(Array.isArray(entry)){
+   const [run,walk,reps]=entry;
+   for(let n=0;n<reps;n++){out.push({kind:'RUN',name:'Lopen',minutes:run,words:'Tijd om te lopen.'});out.push({kind:'WALK',name:'Wandelen',minutes:walk,words:'Tijd om te wandelen.'});}
+ }else{
+   out.push({kind:'RUN',name:'Lopen',minutes:entry.run,words:'Tijd om te lopen.'});
+   if(entry.walk){out.push({kind:'WALK',name:'Wandelen',minutes:entry.walk,words:'Tijd om te wandelen.'});out.push({kind:'RUN',name:'Lopen',minutes:entry.run2,words:'Tijd om te lopen.'});}
+ }
+ out.push({kind:'COOL',name:'Uitwandelen',minutes:5,words:'Goed gedaan. Wandel nu vijf minuten rustig uit.'});
+ return out;
+}
+function fmt(s){s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function secondsAll(){return phases.reduce((a,p)=>a+p.minutes*60,0)}
+function reset(){
+ clearInterval(interval);interval=null;isRunning=false;isPaused=false;phaseIndex=0;elapsed=0;total=secondsAll();remaining=phases[0].minutes*60;
+ $('phase').textContent='Klaar om te starten';$('clock').textContent=fmt(total);$('detail').textContent='Inclusief 5 minuten opwarming en 5 minuten uitwandelen.';
+ $('part').textContent='Nog niet gestart';$('total').textContent='Totale training: '+fmt(total);$('fill').style.width='0%';
+ $('start').disabled=false;$('start').textContent='▶ Start training';$('pause').disabled=true;$('pause').textContent='Ⅱ Pauze';$('stop').disabled=true;$('status').textContent='';
+}
+function refreshSummary(){
+ phases=buildPhases(+$('week').value,+$('day').value);
+ const workout=phases.slice(1,-1).reduce((a,p)=>a+p.minutes*60,0);
+ $('summary').textContent=`Week ${+$('week').value+1} · ${$('day').selectedOptions[0].text} · ${fmt(workout)} intervaltraining + 10 min wandelen`;
+ reset();
+}
+function say(t){if(!$('voice').checked||!window.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='nl-BE';u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+function tone(kind){
+ if(!$('beeps').checked)return;
+ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const osc=audio.createOscillator(),gain=audio.createGain();osc.connect(gain);gain.connect(audio.destination);osc.frequency.value=kind==='RUN'?880:kind==='WALK'?520:700;gain.gain.setValueAtTime(.0001,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.16,audio.currentTime+.03);gain.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.42);osc.start();osc.stop(audio.currentTime+.45)}catch(e){}
+}
+function announce(){const p=phases[phaseIndex];$('phase').textContent=p.name;$('detail').textContent=`Onderdeel ${phaseIndex+1} van ${phases.length} · ${p.minutes} min`;$('part').textContent=`Onderdeel ${phaseIndex+1} van ${phases.length}`;tone(p.kind);say(p.words)}
+function paint(){
+ $('clock').textContent=fmt(remaining);
+ const done=phases.slice(0,phaseIndex).reduce((a,p)=>a+p.minutes*60,0)+(phases[phaseIndex].minutes*60-remaining);
+ $('fill').style.width=Math.min(100,done/total*100)+'%';
+}
+async function keepAwake(){
+ if(!('wakeLock'in navigator))return;
+ try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(e){}
+}
+function finish(){
+ clearInterval(interval);interval=null;isRunning=false;isPaused=false;
+ $('phase').textContent='Training voltooid';$('clock').textContent='00:00';$('detail').textContent='Proficiat! Je training zit erop.';$('part').textContent='Hele training afgerond';$('fill').style.width='100%';
+ tone('END');say('Training afgelopen. Goed gedaan.');$('start').disabled=true;$('pause').disabled=true;$('stop').disabled=true;
+ if(wakeLock){wakeLock.release();wakeLock=null}
+}
+function advance(){
+ if(phaseIndex>=phases.length-1){finish();return}
+ phaseIndex++;remaining+=phases[phaseIndex].minutes*60;announce();
+}
+function tick(){
+ const now=Date.now(),delta=(now-lastStamp)/1000;lastStamp=now;
+ if(delta<=0)return;
+ remaining-=delta;elapsed+=delta;
+ while(remaining<=0&&isRunning){advance();if(!isRunning)return}
+ paint();
+}
+async function start(){
+ if(isRunning)return;
+ try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')await audio.resume()}catch(e){}
+ if(!isPaused){phaseIndex=0;remaining=phases[0].minutes*60;elapsed=0;announce()}
+ await keepAwake();
+ isRunning=true;isPaused=false;lastStamp=Date.now();interval=setInterval(tick,250);
+ $('start').disabled=true;$('pause').disabled=false;$('stop').disabled=false;$('status').textContent='Training loopt.';
+}
+function pause(){
+ if(!isRunning)return;clearInterval(interval);interval=null;isRunning=false;isPaused=true;
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ $('start').disabled=false;$('start').textContent='▶ Hervat';$('pause').disabled=false;$('pause').textContent='▶ Hervat';$('status').textContent='Gepauzeerd.';
+}
+function stop(){
+ clearInterval(interval);interval=null;isRunning=false;isPaused=false;
+ if(window.speechSynthesis)speechSynthesis.cancel();if(wakeLock){wakeLock.release();wakeLock=null}
+ reset();$('status').textContent='Training gestopt.';
+}
+$('start').addEventListener('click',start);
+$('pause').addEventListener('click',()=>isRunning?pause():start());
+$('stop').addEventListener('click',stop);
+$('week').addEventListener('change',refreshSummary);$('day').addEventListener('change',refreshSummary);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isRunning)keepAwake()});
+refreshSummary();
+if('serviceWorker'in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
