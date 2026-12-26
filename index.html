@@ -15,18 +15,18 @@ h1{font-size:clamp(27px,7vw,32px);line-height:1.15;text-align:center;margin:8px 
 .panel{background:white;border-radius:22px;padding:20px;margin:16px 0;box-shadow:0 4px 18px #163b3212}
 label{display:block;font-weight:700;margin:14px 0 7px}
 select,button{display:block;font:inherit;border-radius:13px;padding:14px 15px;border:1px solid #cbd5ca;width:100%;min-height:50px}
-select{background:white;color:var(--ink);text-align:left}
+select{background:white;color:var(--ink);text-align:left;margin-bottom:8px}
 button{border:0;background:var(--green);color:white;font-weight:750;margin-top:12px}
 button.secondary{background:#e8eee3;color:var(--green);border:1px solid #cbd5ca}
 button:disabled{opacity:.45}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0 12px}
-.stat{background:#f0f4e9;border-radius:15px;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:76px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:26px 0 18px;position:relative;clear:both}
+.stat{background:#f0f4e9;border-radius:15px;padding:14px;min-width:0;display:flex;flex-direction:column;justify-content:center;min-height:82px;overflow-wrap:anywhere}
 .stat small{display:block;color:#53645a;font-size:13px;margin-bottom:4px}
 .stat strong{font-size:clamp(18px,5vw,22px);line-height:1.2;overflow-wrap:anywhere}
 #phase{font-size:clamp(24px,6vw,29px);font-weight:800;color:var(--green);text-align:center;margin:10px 0 4px}
 #clock{font-size:clamp(52px,14vw,64px);line-height:1.1;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-2px;text-align:center;margin:8px 0 16px}
 .progress{height:12px;background:#e6eadf;border-radius:99px;overflow:hidden;margin:16px 0}.bar{height:100%;width:0;background:#91ad36;transition:width .2s}
-.note{font-size:14px;color:#53645a;line-height:1.55;margin:14px 2px}
+.note{display:block;clear:both;font-size:14px;color:#53645a;line-height:1.6;margin:18px 2px 20px;position:relative}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.row button{margin-top:0}
 .status{font-size:14px;color:#53645a;line-height:1.45;text-align:center;margin-top:12px}
 @media(max-width:360px){main{padding-left:14px;padding-right:14px}.panel{padding:16px}.stats{gap:8px}.stat{padding:11px}}
