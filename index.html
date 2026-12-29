@@ -90,13 +90,22 @@ function current(){return workout(+$('week').value,+$('day').value)}
 function makeSteps(){let s=[{kind:'warm',m:5}];s.push(...current());s.push({kind:'cool',m:5});return s;}
 function label(k){return k==='run'?'Hardlopen':k==='walk'?'Wandelen':k==='warm'?'Opwarming':'Cooling-down'}
 function updateChoice(){
- const seg=current(),total=10+seg.reduce((a,x)=>a+x.m,0);
- $('summary').textContent='Week '+(+$('week').value+1)+' · '+names[+$('day').value];
- $('total').textContent=total+' min';
+ const dayIndex = Number($('day').value);
+ const weekIndex = Number($('week').value);
+ const seg = workout(weekIndex, dayIndex);
+ const total = 10 + seg.reduce((a,x)=>a+x.m,0);
+ $('summary').textContent = 'Week ' + (weekIndex+1) + ' · ' + names[dayIndex];
+ $('total').textContent = total + ' min';
 }
-for(let i=0;i<3;i++){let o=document.createElement('option');o.value=i;o.textContent=names[i];$('day').append(o);}
-$('week').onchange=updateChoice;
-$('day').onchange=updateChoice;
+$('day').replaceChildren(...names.map((name,index)=>{
+ const option=document.createElement('option');
+ option.value=String(index);
+ option.textContent=name;
+ return option;
+}));
+$('day').value='0';
+$('week').addEventListener('change', updateChoice);
+$('day').addEventListener('change', updateChoice);
 updateChoice();
 
 let audioCtx=null, timer=null, steps=[], idx=0, left=0, all=0, paused=false, started=false;
